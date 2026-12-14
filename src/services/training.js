@@ -136,6 +136,12 @@ export const paceAndPulse = (runs, date, hm = HR_MAX) => {
 // ── SESIONES AL DÍA ──────────────────────────────────────────────────────────
 const original = (w) => PLAN_2027.find(p => p.dateStr === w.dateStr && p.type === w.type);
 
+// Correcciones sobre lo ya importado: la reserva de estos básicos es 4 (no 3)
+// y los sprints en bici van al final de la sesión.
+const RIR_4 = ['Sentadilla trasera', 'Press banca', 'Sentadilla frontal', 'Push press', 'Peso muerto rumano'];
+const fixRir = (ex, o) => (RIR_4.includes(ex.name) && o.rir === '3' && ex.rir === '3' ? { ...ex, rir: '4' } : ex);
+const bikeLast = (list) => [...list.filter(e => e.name !== 'Sprints en bici'), ...list.filter(e => e.name === 'Sprints en bici')];
+
 // Recalcula las sesiones importadas. Lo que el entrenador haya cambiado a mano se respeta.
 export const adjustWorkouts = (workouts, logs, today) => {
   const entries = strengthEntries(workouts, logs);
@@ -146,13 +152,15 @@ export const adjustWorkouts = (workouts, logs, today) => {
     const base = w.id.startsWith('plan2027_') && original(w);
     if (!base) return w;
     if (w.type === 'strength') {
-      return { ...w, exercises: w.exercises.map((ex, i) => {
+      return { ...w, exercises: bikeLast(w.exercises.map((raw, i) => {
         const o = base.exercises[i];
-        if (!o || o.name !== ex.name || o.weight !== ex.weight) return ex;
+        if (!o || o.name !== raw.name) return raw;
+        const ex = fixRir(raw, o);
+        if (o.weight !== ex.weight) return ex;
         const kg = weightFor(ex.name, ex.reps, ex.rir, w.dateStr, entries, today);
         if (kg === null) return ex;
         return { ...ex, weight: String(kg), notes: ex.notes.replace(/(\. )?Falta marca:.*$/, '') };
-      }) };
+      })) };
     }
     if (JSON.stringify(w.series) !== JSON.stringify(base.series) || w.notes !== base.notes) return w;
     const level = levelAfter(runs.filter(r => r.date < w.dateStr));

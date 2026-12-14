@@ -8,7 +8,11 @@ test('pesos de partida iguales que la hoja', () => {
   const out = adjustWorkouts(imported(), {}, '2026-12-14');
   expect(ex(out, '2027-01-18', 'Sentadilla trasera').weight).toBe('72.5');
   expect(ex(out, '2027-01-18', 'Press banca').weight).toBe('45');
-  expect(ex(out, '2027-01-19', 'Peso muerto rumano').weight).toBe('85');
+  expect(ex(out, '2027-01-19', 'Peso muerto rumano').weight).toBe('82.5');
+  expect(ex(out, '2027-01-19', 'Peso muerto rumano').rir).toBe('4');
+  const tue = out.find(w => w.dateStr === '2027-01-19' && w.type === 'strength').exercises;
+  expect(tue[tue.length - 1].name).toBe('Sprints en bici');
+  expect(tue).toHaveLength(7);
   expect(ex(out, '2027-01-19', 'Zancada búlgara').weight).toBe('34');
   expect(ex(out, '2027-01-21', 'Sentadilla frontal').weight).toBe('');
 });

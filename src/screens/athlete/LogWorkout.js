@@ -40,7 +40,7 @@ export default function LogWorkout({ workout, onBack }) {
         setComments(existing.comments || '');
         setPainDuring(existing.painDuring ?? '');
         if (existing.exercises) {
-          setDone(rows => rows.map((r, i) => (existing.exercises.find(x => x.name === r.name && x.index === i) || r)));
+          setDone(rows => rows.map(r => (existing.exercises.find(x => x.name === r.name) || r)));
         }
         setRun(r => Object.fromEntries(Object.keys(r).map(k => [k, existing[k] ?? ''])));
       }

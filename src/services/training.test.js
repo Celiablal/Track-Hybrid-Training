@@ -35,6 +35,20 @@ test('lo que cambia el entrenador se respeta', () => {
   expect(ex(adjustWorkouts(list, {}, '2027-01-01'), '2027-01-18', 'Press banca').weight).toBe('40');
 });
 
+test('febrero termina con descarga y test', () => {
+  const out = adjustWorkouts(imported(), {}, '2026-12-14');
+  const session = (d) => out.find(w => w.dateStr === d && w.type === 'strength');
+  expect(session('2027-02-08').notes).toContain('Semana 4 (Carga 3)');
+  expect(ex(out, '2027-02-08', 'Sentadilla trasera').sets).toBe('4');
+  expect(session('2027-02-15').notes).toContain('Semana 5 (Descarga)');
+  expect(ex(out, '2027-02-15', 'Sentadilla trasera').sets).toBe('2');
+  expect(session('2027-02-22').notes).toContain('Semana 6 (Test)');
+  expect(session('2027-02-22').notes).toContain('3RM');
+  expect(ex(out, '2027-02-22', 'Sentadilla trasera').sets).toBe('2');
+  expect(ex(out, '2027-02-08', 'Sentadilla trasera').weight).toBe('77.5');
+  expect(ex(out, '2027-02-15', 'Sentadilla trasera').weight).toBe('65');
+});
+
 test('1RM y límites', () => {
   expect(estimate1RM('100', '5', '2')).toBe(123.3);
   expect(estimate1RM('50', '12', '2')).toBeNull();

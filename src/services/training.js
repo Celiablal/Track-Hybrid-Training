@@ -3,7 +3,7 @@ import { PLAN_2027 } from './plan2027';
 
 export const HR_MAX = 192;
 const START = '2027-01-18';
-const WEEK_ADJ = [0, 0.025, 0.05, -0.075, 0, 0.025]; // ajuste de % por semana
+const WEEK_ADJ = [0, 0.025, 0.05, 0.05, -0.075, -0.05]; // ajuste de % por semana
 
 // Marcas de partida (1RM, kg) tal como estaban en la hoja el 14/12/2026
 export const INITIAL_MARKS = { ARR: 42.7, CAR: 58.7, ENV: 48, SEN: 101.3, PMU: 120, RUM: 111, BUL: 45, BAN: 64.2, INC: 24 };
@@ -142,6 +142,33 @@ const RIR_4 = ['Sentadilla trasera', 'Press banca', 'Sentadilla frontal', 'Push 
 const fixRir = (ex, o) => (RIR_4.includes(ex.name) && o.rir === '3' && ex.rir === '3' ? { ...ex, rir: '4' } : ex);
 const bikeLast = (list) => [...list.filter(e => e.name !== 'Sprints en bici'), ...list.filter(e => e.name === 'Sprints en bici')];
 
+// Febrero acaba con descarga y test. Las sesiones ya importadas (semanas 4 a 6) toman
+// las series de otra semana del plan: `from` es la semana (desde 0) que sirve de modelo.
+const RESCHEDULED = {
+  3: { from: 2, label: 'Carga 3' },
+  4: { from: 3, label: 'Descarga' },
+  5: { from: 3, label: 'Test', extra: ' En los básicos sube hasta un 3RM con 1 repetición en reserva y apúntalo.' },
+};
+const weekOf = (date) => Math.floor((toMs(date) - toMs(START)) / (7 * DAY));
+const reschedule = (w, base) => {
+  const week = weekOf(w.dateStr);
+  const plan = RESCHEDULED[week];
+  if (!plan) return w;
+  const date = new Date(toMs(w.dateStr) - (week - plan.from) * 7 * DAY).toISOString().split('T')[0];
+  const model = original({ dateStr: date, type: w.type });
+  return {
+    ...w,
+    notes: w.notes === base.notes
+      ? w.notes.replace(/^Semana \d+ \([^)]*\)/, `Semana ${week + 1} (${plan.label})`) + (plan.extra || '')
+      : w.notes,
+    exercises: w.exercises.map((ex, i) => {
+      const o = base.exercises[i];
+      const m = model.exercises[i];
+      return o && m && o.name === ex.name && m.name === ex.name && o.sets === ex.sets ? { ...ex, sets: m.sets } : ex;
+    }),
+  };
+};
+
 // Recalcula las sesiones importadas. Lo que el entrenador haya cambiado a mano se respeta.
 export const adjustWorkouts = (workouts, logs, today) => {
   const entries = strengthEntries(workouts, logs);
@@ -152,7 +179,8 @@ export const adjustWorkouts = (workouts, logs, today) => {
     const base = w.id.startsWith('plan2027_') && original(w);
     if (!base) return w;
     if (w.type === 'strength') {
-      return { ...w, exercises: bikeLast(w.exercises.map((raw, i) => {
+      const planned = reschedule(w, base);
+      return { ...planned, exercises: bikeLast(planned.exercises.map((raw, i) => {
         const o = base.exercises[i];
         if (!o || o.name !== raw.name) return raw;
         const ex = fixRir(raw, o);

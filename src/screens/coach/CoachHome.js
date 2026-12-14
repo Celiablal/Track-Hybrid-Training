@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { getAthleteWorkoutsForCoach, deleteWorkout, saveTemplate, getMonday, getWeekDays, formatWeekRange, getLogs, importPlan } from '../../services/workoutService';
 import { PLAN_2027 } from '../../services/plan2027';
+import useAdjusted from '../../services/useAdjusted';
 
 const ZONE_LABELS = {
   'head':'Cabeza','neck':'Cuello','l-sho':'Hombro Izq','r-sho':'Hombro Der',
@@ -83,7 +84,8 @@ export default function CoachHome({ onCreateWorkout, onViewFeedback }) {
   const prevWeek = () => { const d = new Date(monday); d.setDate(d.getDate() - 7); setMonday(d); };
   const nextWeek = () => { const d = new Date(monday); d.setDate(d.getDate() + 7); setMonday(d); };
 
-  const dayWorkouts = workouts.filter(w => w.dateStr === selectedDate);
+  const { adjusted } = useAdjusted(workouts, selectedAthlete?.uid);
+  const dayWorkouts = adjusted.filter(w => w.dateStr === selectedDate);
 
   const handleSaveTemplate = async (w) => {
     const name = window.prompt(`Nombre de la plantilla para "${w.title}":`, w.title);
@@ -205,9 +207,9 @@ export default function CoachHome({ onCreateWorkout, onViewFeedback }) {
                       {w.type === 'strength' ? '🏋️ Fuerza' : '🏃 Carrera'}
                     </span>
                     <div className="row gap-sm">
-                      <button className="btn-ghost btn-sm" title="Guardar como plantilla" onClick={() => handleSaveTemplate(w)}>💾</button>
+                      <button className="btn-ghost btn-sm" title="Guardar como plantilla" onClick={() => handleSaveTemplate(workouts.find(x => x.id === w.id))}>💾</button>
                       <button className="btn-ghost btn-sm" onClick={() => onViewFeedback(w)}>📊</button>
-                      <button className="btn-ghost btn-sm" onClick={() => onCreateWorkout(selectedDate, selectedAthlete, w)}>✏️</button>
+                      <button className="btn-ghost btn-sm" onClick={() => onCreateWorkout(selectedDate, selectedAthlete, workouts.find(x => x.id === w.id))}>✏️</button>
                       <button className="btn-danger btn-sm" onClick={() => { if (window.confirm('¿Eliminar?')) deleteWorkout(w.id); }}>🗑️</button>
                     </div>
                   </div>

@@ -55,7 +55,7 @@ export default function WorkoutDetail({ workout, onBack, onLog }) {
         </>
       )}
 
-      {workout.type === 'running' && (
+      {workout.type === 'running' && workout.series?.length > 0 && (
         <>
           <div className="tag text-muted mb-md" style={{ fontSize: 11, letterSpacing: 1.5 }}>SERIES DE CARRERA</div>
           {workout.series?.map((s, i) => (
@@ -76,7 +76,7 @@ export default function WorkoutDetail({ workout, onBack, onLog }) {
 
       {workout.notes && (
         <>
-          <div className="tag text-muted mb-md mt-lg" style={{ fontSize: 11, letterSpacing: 1.5 }}>NOTAS DEL ENTRENADOR</div>
+          <div className="tag text-muted mb-md mt-lg" style={{ fontSize: 11, letterSpacing: 1.5 }}>{workout.type === 'running' ? 'SESIÓN' : 'NOTAS DEL ENTRENADOR'}</div>
           <div className="card" style={{ borderLeft: '3px solid #00E676' }}>
             <p className="text-muted">{workout.notes}</p>
           </div>

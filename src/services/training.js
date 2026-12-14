@@ -1,0 +1,162 @@
+// Cálculos del plan 2027 (las mismas reglas que la hoja de Celia)
+import { PLAN_2027 } from './plan2027';
+
+export const HR_MAX = 192;
+const START = '2027-01-18';
+const WEEK_ADJ = [0, 0.025, 0.05, -0.075, 0, 0.025]; // ajuste de % por semana
+
+// Marcas de partida (1RM, kg) tal como estaban en la hoja el 14/12/2026
+export const INITIAL_MARKS = { ARR: 42.7, CAR: 58.7, ENV: 48, SEN: 101.3, PMU: 120, RUM: 111, BUL: 45, BAN: 64.2, INC: 24 };
+
+// pct null = el % sale de las repeticiones y la reserva previstas
+export const LIFTS = {
+  'Sentadilla trasera': { code: 'SEN', step: 2.5, pct: 0.72 },
+  'Press banca': { code: 'BAN', step: 2.5, pct: 0.72 },
+  'Sentadilla frontal': { code: 'SFR', step: 2.5, pct: 0.72 },
+  'Push press': { code: 'PPR', step: 2.5, pct: 0.70 },
+  'Peso muerto rumano': { code: 'RUM', step: 2.5, pct: null },
+  'Zancada búlgara': { code: 'BUL', step: 2, pct: null },
+  'Remo con barra': { code: 'REM', step: 2.5, pct: null },
+  'Press militar': { code: 'MIL', step: 2.5, pct: null },
+  'Remo con mancuerna': { code: 'REMM', step: 2, pct: null },
+};
+
+const DAY = 86400000;
+const toMs = (s) => Date.parse(s + 'T00:00:00Z');
+const num = (v) => (v === '' || v === null || v === undefined ? NaN : Number(String(v).replace(',', '.')));
+const todayStr = () => new Date().toISOString().split('T')[0];
+
+export const estimate1RM = (weight, reps, rir) => {
+  const w = num(weight); const r = num(reps);
+  const total = r + (Number.isNaN(num(rir)) ? 0 : num(rir));
+  if (!(w > 0) || !(r > 0) || total > 10) return null;
+  return Math.round((total === 1 ? w : w * (1 + total / 30)) * 10) / 10;
+};
+
+// entries: [{ date, code, e1rm }]. Marca usada = la mayor entre la de partida,
+// la mejor de las últimas 6 semanas y la consolidada (alcanzada en 2 días).
+export const markFor = (code, entries, sessionDate, today = todayStr()) => {
+  const prior = entries.filter(e => e.code === code && e.date < sessionDate);
+  const ref = sessionDate < today ? sessionDate : today;
+  const recent = prior.filter(e => toMs(e.date) >= toMs(ref) - 42 * DAY).map(e => e.e1rm);
+  const byDay = {};
+  prior.forEach(e => { byDay[e.date] = Math.max(byDay[e.date] || 0, e.e1rm); });
+  const days = Object.values(byDay).sort((a, b) => b - a);
+  const best = Math.max(INITIAL_MARKS[code] || 0, ...recent, days[1] || 0);
+  return best > 0 ? best : null;
+};
+
+export const weightFor = (name, reps, rir, sessionDate, entries, today) => {
+  const lift = LIFTS[name];
+  const week = Math.floor((toMs(sessionDate) - toMs(START)) / (7 * DAY));
+  if (!lift || WEEK_ADJ[week] === undefined) return null;
+  const mark = markFor(lift.code, entries, sessionDate, today);
+  if (!mark) return null;
+  const base = lift.pct ?? 1 / (1 + (parseFloat(reps) + num(rir)) / 30);
+  const kg = mark * Math.min(0.97, base + WEEK_ADJ[week]);
+  return Math.round(kg / lift.step) * lift.step;
+};
+
+export const strengthEntries = (workouts, logs) => workouts.flatMap(w =>
+  (logs[w.id]?.exercises || []).map(x => ({
+    date: w.dateStr, code: LIFTS[x.name]?.code, e1rm: estimate1RM(x.weight, x.reps, x.rir),
+  })).filter(e => e.code && e.e1rm));
+
+// ── CARRERA ──────────────────────────────────────────────────────────────────
+const PACE = '6:15-7:00';
+export const LEVELS = [
+  'Caminar rápido 30 min (sin trotar)',
+  '5 min andando · 10 veces (1 min trote suave + 1 min andando) · 5 min andando',
+  '5 min andando · 7 veces (2 min trote suave + 1 min andando) · 4 min andando',
+  '3 min trote + 3 andando · 10 veces (2 min trote suave + 1 andando) · 4 min andando',
+  '3 min trote + 3 andando · 6 veces (3 min trote suave + 2 andando) · 4 min andando',
+  '3 veces 10 min suaves, con 3 min andando entre bloques · 4 min andando',
+  '2 min andando · 4 veces (8 min suaves + 1 min andando) · 2 min andando',
+  '5 min andando · 20 min suaves · 5 andando · 10 suaves · 5 andando',
+  `Calentar 5 min andando · 30 min seguidos suaves (${PACE}/km) · Acabar 5 min andando`,
+  `Calentar 5 min andando · 30 min suaves (${PACE}) · 6 rectas de 20 s, 60 s andando entre ellas · 6 min suaves · 5 min andando`,
+  'Calentar 5 min andando · 10 min suaves · 5 rectas de 20 s (60 s entre ellas) · 10 suaves · 5 rectas · 10 suaves · 5 min andando',
+  `Calentar 5 min andando · 35 min suaves (${PACE}) · 6 rectas de 20 s con 60 s de descanso · 5 min andando`,
+  `Calentar 5 min andando · 40 min suaves (${PACE}) · 6 rectas de 20 s con 60 s de descanso · 5 min andando`,
+  `Calentar 5 min andando · 45 min suaves (${PACE}) · 4 rectas de 20 s con 60 s de descanso · 5 min andando`,
+];
+
+const filled = (v) => !Number.isNaN(num(v));
+
+// runs: [{ date, log }] de los sábados anteriores, en orden. Devuelve el nivel.
+export const levelAfter = (runs) => {
+  let level = 8;
+  const hist = [];
+  for (const { log } of runs) {
+    const cur = { level, log };
+    const prev = hist[hist.length - 1];
+    let next = level;
+    if (log?.sharp === 'Sí') next = 0;
+    else if (log) {
+      const worst = Math.max(num(log.painDuring) || 0, num(log.painAfter) || 0);
+      const clean = filled(log.painDuring) && filled(log.painAfter) && worst === 0 && !(num(log.borg) > 4);
+      if (worst >= 3) next = Math.max(0, level - 2);
+      else if (clean && prev && prev.level === level && prev.log && prev.log.sharp !== 'Sí'
+        && !(num(prev.log.borg) > 4) && num(prev.log.painDuring) === 0 && num(prev.log.painAfter) === 0) {
+        next = Math.min(13, level + 1);
+      }
+    }
+    hist.push(cur);
+    level = next;
+  }
+  return level;
+};
+
+export const paceAndPulse = (runs, date, hm = HR_MAX) => {
+  const t = toMs(date);
+  const easy = runs.filter(({ date: d, log }) => d < date && toMs(d) >= t - 28 * DAY && log
+    && num(log.borg) > 0 && num(log.borg) <= 4 && num(log.km) > 0 && num(log.minutes) > 0
+    && num(log.hrAvg) > 0 && num(log.hrAvg) <= hm * 0.78);
+  let ref = `para empezar, ${PACE}/km`;
+  if (easy.length) {
+    const sec = Math.round(easy.reduce((s, r) => s + num(r.log.minutes), 0) * 60
+      / easy.reduce((s, r) => s + num(r.log.km), 0));
+    ref = `tu ritmo en zona: ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}/km`;
+  }
+  let text = `Suave: manda el pulso, ${Math.round(hm * 0.65)}-${Math.round(hm * 0.78)} ppm (${ref})`;
+  const tests = runs.filter(r => r.date < date && num(r.log?.hrTest) > 0);
+  const last = tests.filter(r => toMs(r.date) >= t - 10 * DAY).pop();
+  if (last) {
+    const before = tests.filter(r => r.date < last.date && toMs(r.date) >= toMs(last.date) - 28 * DAY);
+    if (before.length < 2) text += ' · Test 5 min: reuniendo datos';
+    else {
+      const dif = Math.round(num(last.log.hrTest) - before.reduce((s, r) => s + num(r.log.hrTest), 0) / before.length);
+      text += ' · Test 5 min: ' + (dif <= -5 ? `pulso ${-dif} ppm más bajo, vas más en forma`
+        : dif >= 5 ? `pulso ${dif} ppm más alto: revisa calor, sueño y dolor` : 'sin cambios reales');
+    }
+  }
+  return text;
+};
+
+// ── SESIONES AL DÍA ──────────────────────────────────────────────────────────
+const original = (w) => PLAN_2027.find(p => p.dateStr === w.dateStr && p.type === w.type);
+
+// Recalcula las sesiones importadas. Lo que el entrenador haya cambiado a mano se respeta.
+export const adjustWorkouts = (workouts, logs, today) => {
+  const entries = strengthEntries(workouts, logs);
+  const runs = workouts.filter(w => w.type === 'running' && w.id.startsWith('plan2027_'))
+    .sort((a, b) => a.dateStr.localeCompare(b.dateStr))
+    .map(w => ({ date: w.dateStr, log: logs[w.id] || null }));
+  return workouts.map(w => {
+    const base = w.id.startsWith('plan2027_') && original(w);
+    if (!base) return w;
+    if (w.type === 'strength') {
+      return { ...w, exercises: w.exercises.map((ex, i) => {
+        const o = base.exercises[i];
+        if (!o || o.name !== ex.name || o.weight !== ex.weight) return ex;
+        const kg = weightFor(ex.name, ex.reps, ex.rir, w.dateStr, entries, today);
+        if (kg === null) return ex;
+        return { ...ex, weight: String(kg), notes: ex.notes.replace(/(\. )?Falta marca:.*$/, '') };
+      }) };
+    }
+    if (JSON.stringify(w.series) !== JSON.stringify(base.series) || w.notes !== base.notes) return w;
+    const level = levelAfter(runs.filter(r => r.date < w.dateStr));
+    return { ...w, series: [], title: `Carrera · nivel ${level}`,
+      notes: `${LEVELS[level]}. ${paceAndPulse(runs, w.dateStr)}. Para si el dolor es punzante y apunta también el dolor del día siguiente.` };
+  });
+};

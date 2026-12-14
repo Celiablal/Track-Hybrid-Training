@@ -1,0 +1,54 @@
+import { PLAN_2027 } from './plan2027';
+import { adjustWorkouts, estimate1RM, levelAfter, paceAndPulse, weightFor } from './training';
+
+const imported = () => PLAN_2027.map(w => ({ ...w, id: `plan2027_a_${w.dateStr}_${w.type}` }));
+const ex = (list, date, name) => list.find(w => w.dateStr === date && w.type === 'strength').exercises.find(x => x.name === name);
+
+test('pesos de partida iguales que la hoja', () => {
+  const out = adjustWorkouts(imported(), {}, '2026-12-14');
+  expect(ex(out, '2027-01-18', 'Sentadilla trasera').weight).toBe('72.5');
+  expect(ex(out, '2027-01-18', 'Press banca').weight).toBe('45');
+  expect(ex(out, '2027-01-19', 'Peso muerto rumano').weight).toBe('85');
+  expect(ex(out, '2027-01-19', 'Zancada búlgara').weight).toBe('34');
+  expect(ex(out, '2027-01-21', 'Sentadilla frontal').weight).toBe('');
+});
+
+test('un registro sube los pesos siguientes y aparece la marca que faltaba', () => {
+  const logs = {
+    'plan2027_a_2027-01-18_strength': { exercises: [{ name: 'Sentadilla trasera', weight: '90', reps: '5', rir: '2' }] },
+    'plan2027_a_2027-01-21_strength': { exercises: [{ name: 'Sentadilla frontal', weight: '60', reps: '4', rir: '3' }] },
+  };
+  const out = adjustWorkouts(imported(), logs, '2027-01-22');
+  expect(ex(out, '2027-01-18', 'Sentadilla trasera').weight).toBe('72.5');
+  expect(ex(out, '2027-01-25', 'Sentadilla trasera').weight).toBe('82.5');
+  expect(ex(out, '2027-01-28', 'Sentadilla frontal').weight).toBe('55');
+});
+
+test('lo que cambia el entrenador se respeta', () => {
+  const list = imported();
+  const w = list.find(x => x.dateStr === '2027-01-18');
+  w.exercises = w.exercises.map(x => (x.name === 'Press banca' ? { ...x, weight: '40' } : x));
+  expect(ex(adjustWorkouts(list, {}, '2027-01-01'), '2027-01-18', 'Press banca').weight).toBe('40');
+});
+
+test('1RM y límites', () => {
+  expect(estimate1RM('100', '5', '2')).toBe(123.3);
+  expect(estimate1RM('50', '12', '2')).toBeNull();
+  expect(weightFor('Hip airplane', '5', '', '2027-01-18', [])).toBeNull();
+});
+
+test('niveles de carrera', () => {
+  const ok = { painDuring: '0', painAfter: '0', borg: 3 };
+  const run = (log) => ({ log });
+  expect(levelAfter([run(ok)])).toBe(8);
+  expect(levelAfter([run(ok), run(ok)])).toBe(9);
+  expect(levelAfter([run(ok), run(null)])).toBe(8);
+  expect(levelAfter([run({ ...ok, painAfter: '3' })])).toBe(6);
+  expect(levelAfter([run({ ...ok, sharp: 'Sí' })])).toBe(0);
+});
+
+test('pulso y ritmo', () => {
+  expect(paceAndPulse([], '2027-01-23')).toContain('125-150 ppm (para empezar, 6:15-7:00/km)');
+  const runs = [{ date: '2027-01-23', log: { borg: 3, km: '5', minutes: '32', hrAvg: '140' } }];
+  expect(paceAndPulse(runs, '2027-01-30')).toContain('tu ritmo en zona: 6:24/km');
+});

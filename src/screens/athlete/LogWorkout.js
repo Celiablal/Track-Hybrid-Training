@@ -19,6 +19,11 @@ export default function LogWorkout({ workout, onBack }) {
   const [borg, setBorg] = useState(null);
   const [cmj, setCmj] = useState('');
   const [comments, setComments] = useState('');
+  const isRun = workout.type === 'running';
+  const [done, setDone] = useState(() => (workout.exercises || []).map(ex => ({ name: ex.name, weight: '', sets: '', reps: '', rir: '' })));
+  const [run, setRun] = useState({ minutes: '', km: '', hrAvg: '', hrPeak: '', hrTest: '', painAfter: '', sharp: '' });
+  const [painDuring, setPainDuring] = useState('');
+  const updDone = (i, f, v) => setDone(done.map((d, j) => (j === i ? { ...d, [f]: v } : d)));
   const [loading, setLoading] = useState(false); // eslint-disable-line no-unused-vars
   const [alreadyLogged, setAlreadyLogged] = useState(false);
 
@@ -33,6 +38,11 @@ export default function LogWorkout({ workout, onBack }) {
         setBorg(existing.borg || null);
         setCmj(existing.cmj ? String(existing.cmj) : '');
         setComments(existing.comments || '');
+        setPainDuring(existing.painDuring ?? '');
+        if (existing.exercises) {
+          setDone(rows => rows.map((r, i) => (existing.exercises.find(x => x.name === r.name && x.index === i) || r)));
+        }
+        setRun(r => Object.fromEntries(Object.keys(r).map(k => [k, existing[k] ?? ''])));
       }
     });
   }, []);
@@ -58,7 +68,10 @@ export default function LogWorkout({ workout, onBack }) {
   const handleStep1 = (e) => {
     e.preventDefault();
     if (!borg) { alert('Selecciona tu nivel de esfuerzo (RPE)'); return; }
-    setSessionData({ startDate, startTime, endDate, endTime, borg, cmj: cmj ? parseFloat(cmj) : null, comments, duration: calcDuration() });
+    const extra = isRun
+      ? { ...run, painDuring }
+      : { painDuring, exercises: done.map((d, index) => ({ ...d, index })).filter(d => d.weight !== '' || d.reps !== '') };
+    setSessionData({ startDate, startTime, endDate, endTime, borg, cmj: cmj ? parseFloat(cmj) : null, comments, duration: calcDuration(), ...extra });
     setStep(2);
   };
 
@@ -138,6 +151,60 @@ export default function LogWorkout({ workout, onBack }) {
             <div className="flex-1"><div className="label">Fecha</div><input value={endDate} onChange={e => setEndDate(e.target.value)} placeholder="DD/MM/AAAA" /></div>
             <div className="flex-1"><div className="label">Hora</div><input value={endTime} onChange={e => setEndTime(e.target.value)} placeholder="HH:MM" /></div>
           </div>
+        </div>
+
+        {!isRun && (
+          <div className="card mb-md">
+            <div className="label mb-sm">LO QUE HAS HECHO</div>
+            <p className="text-muted fs-sm mb-md">RIR = repeticiones que te quedaban. En las mancuernas, el peso de una.</p>
+            {done.map((d, i) => (
+              <div key={i} style={{ borderTop: '1px solid #2A2A2A', padding: '10px 0' }}>
+                <div className="fw-700 fs-sm">{d.name}</div>
+                <div className="text-muted fs-sm mb-sm">
+                  Previsto: {workout.exercises[i].sets}×{workout.exercises[i].reps || `${workout.exercises[i].execTime}s`}
+                  {workout.exercises[i].weight ? ` · ${workout.exercises[i].weight} kg` : ''}
+                </div>
+                <div className="row gap-sm">
+                  {[['weight', 'Peso (kg)'], ['sets', 'Series'], ['reps', 'Reps'], ['rir', 'RIR']].map(([k, lbl]) => (
+                    <div key={k} style={{ flex: 1 }}>
+                      <div style={{ fontSize: 10, color: '#AAAAAA', marginBottom: 4 }}>{lbl}</div>
+                      <input inputMode="decimal" value={d[k]} onChange={e => updDone(i, k, e.target.value)} placeholder="—" style={{ textAlign: 'center', padding: '8px 4px' }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {isRun && (
+          <div className="card mb-md">
+            <div className="label mb-sm">DATOS DEL POLAR</div>
+            {[['minutes', 'Minutos'], ['km', 'Kilómetros'], ['hrAvg', 'FC media (ppm)'], ['hrPeak', 'FC máxima de la sesión (opcional)'], ['hrTest', 'FC en los 5 min de test (opcional)']].map(([k, lbl]) => (
+              <div key={k} className="mb-sm">
+                <div className="label">{lbl}</div>
+                <input inputMode="decimal" value={run[k]} onChange={e => setRun({ ...run, [k]: e.target.value })} placeholder="—" />
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="card mb-md">
+          <div className="label mb-sm">DOLOR DE TIBIA DURANTE (0-10)</div>
+          <input type="number" min="0" max="10" value={painDuring} onChange={e => setPainDuring(e.target.value)} placeholder="—" />
+          {isRun && (
+            <>
+              <div className="label mb-sm mt-sm">DOLOR AL DÍA SIGUIENTE (0-10)</div>
+              <input type="number" min="0" max="10" value={run.painAfter} onChange={e => setRun({ ...run, painAfter: e.target.value })} placeholder="Vuelve mañana y complétalo" />
+              <div className="label mb-sm mt-sm">¿PUNZANTE O EN UN PUNTO?</div>
+              <div className="row gap-md">
+                {['No', 'Sí'].map(v => (
+                  <button key={v} type="button" className="borg-btn" style={run.sharp === v ? { background: '#00E676', color: '#000' } : {}}
+                    onClick={() => setRun({ ...run, sharp: v })}>{v}</button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {/* BORG */}

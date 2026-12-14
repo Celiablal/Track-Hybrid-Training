@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { getMyWorkouts, getMonday, getWeekDays, formatWeekRange } from '../../services/workoutService';
+import useAdjusted from '../../services/useAdjusted';
+import exportDiary from '../../services/exportDiary';
 
 export default function AthleteHome({ onViewWorkout, onLogWorkout }) {
   const { userProfile } = useAuth();
@@ -20,7 +22,8 @@ export default function AthleteHome({ onViewWorkout, onLogWorkout }) {
   const nextWeek = () => { const d = new Date(monday); d.setDate(d.getDate() + 7); setMonday(d); };
   const goToday = () => { setMonday(getMonday(new Date())); setSelectedDate(todayStr); };
 
-  const dayWorkouts = workouts.filter(w => w.dateStr === selectedDate);
+  const { adjusted, logs } = useAdjusted(workouts, userProfile?.uid);
+  const dayWorkouts = adjusted.filter(w => w.dateStr === selectedDate);
 
   return (
     <div className="screen">
@@ -32,6 +35,10 @@ export default function AthleteHome({ onViewWorkout, onLogWorkout }) {
         </div>
         <div className="avatar" style={{ width: 44, height: 44, fontSize: 18 }}>{userProfile?.name?.[0]?.toUpperCase()}</div>
       </div>
+
+      <button className="btn-ghost btn-sm mb-md" style={{ width: '100%' }} onClick={() => exportDiary(userProfile.name, workouts, logs)}>
+        ⬇ Exportar mis diarios
+      </button>
 
       {/* Navegador semana */}
       <div className="row-between mb-md" style={{ background: '#1C1C1C', borderRadius: 12, padding: '10px 14px', border: '1px solid #2A2A2A' }}>

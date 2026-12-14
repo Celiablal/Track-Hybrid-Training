@@ -1,4 +1,4 @@
-import { collection, doc, setDoc, getDoc, getDocs, query, where, onSnapshot, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, getDoc, getDocs, query, where, onSnapshot, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 
 // Obtiene el lunes de una semana dado cualquier día de esa semana
@@ -80,6 +80,27 @@ export const getAthleteWorkoutsForCoach = (coachId, athleteId, cb) => {
 export const getMyWorkouts = (athleteId, cb) => {
   const q = query(collection(db, 'workouts'), where('athleteId', '==', athleteId));
   return onSnapshot(q, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
+};
+
+// ── IMPORTAR PLAN ───────────────────────────────────────────────────────────
+
+// Crea las sesiones de golpe. El id es fijo por atleta, fecha y tipo, y se
+// saltan las que ya existen, así que repetir la importación no duplica nada.
+export const importPlan = async (coachId, athlete, plan, existing) => {
+  const have = new Set(existing.map(w => w.id));
+  const batch = writeBatch(db);
+  let count = 0;
+  plan.forEach(w => {
+    const id = `plan2027_${athlete.uid}_${w.dateStr}_${w.type}`;
+    if (have.has(id)) return;
+    batch.set(doc(db, 'workouts', id), {
+      ...w, id, coachId, athleteId: athlete.uid, athleteName: athlete.name,
+      createdAt: new Date().toISOString(),
+    });
+    count += 1;
+  });
+  await batch.commit();
+  return count;
 };
 
 // ── LOGS ────────────────────────────────────────────────────────────────────

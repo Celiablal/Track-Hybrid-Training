@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { getAthleteWorkoutsForCoach, deleteWorkout, saveTemplate, getMonday, getWeekDays, formatWeekRange, getLogs } from '../../services/workoutService';
+import { getAthleteWorkoutsForCoach, deleteWorkout, saveTemplate, getMonday, getWeekDays, formatWeekRange, getLogs, importPlan } from '../../services/workoutService';
+import { PLAN_2027 } from '../../services/plan2027';
 
 const ZONE_LABELS = {
   'head':'Cabeza','neck':'Cuello','l-sho':'Hombro Izq','r-sho':'Hombro Der',
@@ -91,6 +92,16 @@ export default function CoachHome({ onCreateWorkout, onViewFeedback }) {
     alert('✅ Plantilla guardada correctamente');
   };
 
+  const handleImport = async () => {
+    if (!window.confirm(`¿Importar el plan 18 ene - 28 feb 2027 (${PLAN_2027.length} sesiones) a ${selectedAthlete.name}?`)) return;
+    try {
+      const n = await importPlan(userProfile.uid, selectedAthlete, PLAN_2027, workouts);
+      alert(n ? `✅ ${n} sesiones importadas` : 'El plan ya estaba importado');
+      setMonday(getMonday(new Date('2027-01-18T12:00:00')));
+      setSelectedDate('2027-01-18');
+    } catch (e) { alert('Error al importar: ' + e.message); }
+  };
+
   return (
     <div className="screen">
       {/* Header */}
@@ -146,6 +157,9 @@ export default function CoachHome({ onCreateWorkout, onViewFeedback }) {
           <button className="btn-ghost btn-sm mb-md" style={{ width: '100%' }}
             onClick={() => exportWeeklyCSV(selectedAthlete, workouts, weekDays)}>
             ⬇ Exportar semana completa (CSV)
+          </button>
+          <button className="btn-ghost btn-sm mb-md" style={{ width: '100%' }} onClick={handleImport}>
+            📥 Importar plan ene–feb 2027
           </button>
 
           {/* Días de la semana */}

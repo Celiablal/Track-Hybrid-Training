@@ -101,8 +101,8 @@ export const LEVELS = [
 
 const filled = (v) => !Number.isNaN(num(v));
 
-// Desde la semana 25 (sábado 10/07) entran los tramos a umbral: hasta el nivel 23 y RPE 7
-const PHASE2 = '2027-07-10';
+// Desde el sábado 1/05 entran los tramos a umbral: hasta el nivel 23 y RPE 7
+const PHASE2 = '2027-05-01';
 
 // runs: [{ date, log }] de los sábados anteriores, en orden. Devuelve el nivel
 // que toca el sábado siguiente al último.
@@ -176,6 +176,27 @@ const RESCHEDULED = {
 };
 const weekOf = (date) => Math.floor((toMs(date) - toMs(START)) / (7 * DAY));
 const isFirstImport = (date) => weekOf(date) < 6;
+// Las semanas de carrera pasan a ser de descarga: se intercambian con la semana anterior.
+// Lo ya importado de esas semanas tiene las series y el texto de su pareja.
+const SWAPPED = { 9: 10, 10: 9, 41: 42, 42: 41 }; // semana (desde 0) -> pareja
+const swapWeeks = (w, base) => {
+  const week = weekOf(w.dateStr);
+  const other = SWAPPED[week];
+  if (other === undefined || w.classSession) return w;
+  const date = new Date(toMs(w.dateStr) + (other - week) * 7 * DAY).toISOString().split('T')[0];
+  const partner = original({ dateStr: date, type: w.type });
+  if (!partner) return w;
+  const oldNotes = partner.notes.replace(`Semana ${other + 1} `, `Semana ${week + 1} `);
+  return {
+    ...w,
+    notes: w.notes === oldNotes ? base.notes : w.notes,
+    exercises: w.exercises.map((ex, i) => {
+      const o = base.exercises[i];
+      const p = partner.exercises[i];
+      return o && p && o.name === ex.name && p.name === ex.name && ex.sets === p.sets ? { ...ex, sets: o.sets } : ex;
+    }),
+  };
+};
 const reschedule = (w, base) => {
   const week = weekOf(w.dateStr);
   const plan = RESCHEDULED[week];
@@ -205,7 +226,7 @@ export const adjustWorkouts = (workouts, logs, today) => {
     const base = w.id.startsWith('plan2027_') && original(w);
     if (!base) return w;
     if (w.type === 'strength') {
-      const planned = reschedule(w, base);
+      const planned = swapWeeks(reschedule(w, base), base);
       return { ...planned, exercises: bikeLast(planned.exercises.map((raw, i) => {
         const o = base.exercises[i];
         if (!o || o.name !== raw.name) return raw;

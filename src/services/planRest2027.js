@@ -98,11 +98,11 @@ const VIDEOS = {
 
 // [bloque, objetivo, tipo de cada semana: 1-3 carga, D descarga, T test, P puesta a punto]
 const CALENDAR = [
-  ["Hipertrofia", "Ganar masa sin perder velocidad", "123D23123T"],
+  ["Hipertrofia", "Ganar masa sin perder velocidad", "1232D3123T"],
   ["Fuerza", "Subir fuerza máxima", "123D123T"],
   ["Potencia", "Velocidad de barra", "123D3T"],
   ["Hipertrofia", "Segundo ciclo de masa", "123D123D"],
-  ["Fuerza", "Segundo ciclo de fuerza", "123D23T"],
+  ["Fuerza", "Segundo ciclo de fuerza", "1232D3T"],
   ["Potencia", "Pico de rendimiento y test final", "12323PT"],
 ];
 

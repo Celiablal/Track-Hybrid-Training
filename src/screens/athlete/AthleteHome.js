@@ -24,6 +24,10 @@ export default function AthleteHome({ onViewWorkout, onLogWorkout }) {
 
   const { adjusted, logs } = useAdjusted(workouts, userProfile?.uid);
   const dayWorkouts = adjusted.filter(w => w.dateStr === selectedDate);
+  // carreras de las últimas dos semanas registradas sin el dolor del día siguiente
+  const since = localDate(new Date(Date.now() - 14 * 86400000));
+  const pendingPain = adjusted.filter(w => w.type === 'running' && w.dateStr < todayStr && w.dateStr >= since
+    && logs[w.id] && (logs[w.id].painAfter === '' || logs[w.id].painAfter === undefined));
 
   return (
     <div className="screen">
@@ -77,6 +81,16 @@ export default function AthleteHome({ onViewWorkout, onLogWorkout }) {
         {weekDays.find(d => d.dateStr === selectedDate)?.display?.toUpperCase() || selectedDate}
         {selectedDate === todayStr && <span style={{ color: '#FFD600', marginLeft: 8 }}>· HOY</span>}
       </div>
+
+      {pendingPain.map(w => (
+        <div key={w.id} className="card mb-md" style={{ borderColor: '#FFD600' }}>
+          <div className="fw-700 mb-sm">Falta el dolor del día siguiente</div>
+          <div className="text-muted fs-sm mb-md">
+            Carrera del {w.dateStr.split('-').reverse().join('/')}. Sin ese dato el nivel no sube.
+          </div>
+          <button className="btn-primary" onClick={() => onLogWorkout(w)}>Completar</button>
+        </div>
+      ))}
 
       {dayWorkouts.length === 0 ? (
         <div className="empty-box">

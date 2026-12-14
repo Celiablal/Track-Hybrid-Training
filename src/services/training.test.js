@@ -102,5 +102,20 @@ test('carrera y carreras desde marzo', () => {
   expect(run('2027-11-13').notes).toContain('Ponle Freno');
   const ok = { painDuring: '0', painAfter: '0', borg: 6 };
   expect(levelAfter([{ date: '2027-03-06', log: ok }, { date: '2027-03-13', log: ok }])).toBe(8);
-  expect(levelAfter([{ date: '2027-07-03', log: ok }, { date: '2027-07-10', log: ok }])).toBe(9);
+  expect(levelAfter([{ date: '2027-05-01', log: ok }, { date: '2027-05-08', log: ok }])).toBe(9);
+});
+
+test('las semanas de carrera son de descarga, también en lo ya importado', () => {
+  const fresh = adjustWorkouts(full(), {}, '2026-12-14');
+  expect(fresh.find(w => w.dateStr === '2027-03-29' && w.type === 'strength').notes).toContain('Semana 11 (Descarga)');
+  expect(fresh.find(w => w.dateStr === '2027-11-08' && w.type === 'strength').notes).toContain('Semana 43 (Descarga)');
+  // así quedaron las sesiones importadas antes del cambio
+  const old = full().map(w => (w.dateStr === '2027-03-29' && w.type === 'strength' ? {
+    ...w,
+    notes: 'Semana 11 (Carga 2). Objetivo: Ganar masa sin perder velocidad.',
+    exercises: w.exercises.map(x => ({ ...x, sets: '4' })),
+  } : w));
+  const out = adjustWorkouts(old, {}, '2026-12-14');
+  expect(out.find(w => w.dateStr === '2027-03-29' && w.type === 'strength').notes).toContain('(Descarga)');
+  expect(ex(out, '2027-03-29', 'Sentadilla trasera').sets).toBe('2');
 });

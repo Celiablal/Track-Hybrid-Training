@@ -156,8 +156,19 @@ export const PLAN_REST = WEEKS.flatMap(({ block, goal, type: [label, , factor] }
     exercises: SESSIONS[block][day].map(exercise(factor)),
   });
   const race = RACES[week + 1];
+  // Martes y jueves: clase de halterofilia, sin ejercicios; solo el cuestionario
+  const lesson = (offset) => ({
+    dateStr: dateOf(week, offset),
+    type: 'strength',
+    classSession: true,
+    title: 'Clase de halterofilia',
+    notes: `Semana ${week + 1}. Al terminar la clase, rellena el cuestionario.`,
+    exercises: [],
+  });
   return [
     strength('Lunes', 0),
+    lesson(1),
+    lesson(3),
     strength('Viernes', 4),
     {
       dateStr: dateOf(week, 5),

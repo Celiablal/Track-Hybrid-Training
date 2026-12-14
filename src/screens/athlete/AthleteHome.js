@@ -94,10 +94,10 @@ export default function AthleteHome({ onViewWorkout, onLogWorkout }) {
           </div>
           <div className="fw-900 fs-md mb-sm">{w.title}</div>
           <div className="text-muted fs-sm mb-md">
-            {w.type === 'strength' ? `${w.exercises?.length || 0} ejercicios` : `${w.series?.length || 0} series`}
+            {w.classSession ? 'Cuestionario de la clase' : w.type === 'strength' ? `${w.exercises?.length || 0} ejercicios` : `${w.series?.length || 0} series`}
           </div>
           <button className="btn-primary" onClick={e => { e.stopPropagation(); onLogWorkout(w); }}>
-            ✓ Registrar sesión
+            {w.classSession ? '✓ Rellenar cuestionario' : '✓ Registrar sesión'}
           </button>
         </div>
       ))}

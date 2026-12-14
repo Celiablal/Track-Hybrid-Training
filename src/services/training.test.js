@@ -74,10 +74,13 @@ test('pulso y ritmo', () => {
 const full = () => FULL_PLAN.map(w => ({ ...w, id: `plan2027_a_${w.dateStr}_${w.type}` }));
 
 test('el plan llega hasta enero de 2028 sin gimnasio propio en martes ni jueves', () => {
-  expect(FULL_PLAN).toHaveLength(30 + 46 * 3);
+  expect(FULL_PLAN).toHaveLength(30 + 46 * 5);
+  const classes = FULL_PLAN.filter(w => w.classSession);
+  expect(new Set(classes.map(w => new Date(w.dateStr + 'T00:00:00Z').getUTCDay()))).toEqual(new Set([2, 4]));
+  expect(classes[0].dateStr).toBe('2027-03-02');
   expect(new Set(FULL_PLAN.map(w => `${w.dateStr}_${w.type}`)).size).toBe(FULL_PLAN.length);
   expect(FULL_PLAN[FULL_PLAN.length - 1].dateStr).toBe('2028-01-15');
-  const days = FULL_PLAN.filter(w => w.dateStr >= '2027-03-01' && w.type === 'strength')
+  const days = FULL_PLAN.filter(w => w.dateStr >= '2027-03-01' && w.type === 'strength' && !w.classSession)
     .map(w => new Date(w.dateStr + 'T00:00:00Z').getUTCDay());
   expect(new Set(days)).toEqual(new Set([1, 5]));
 });

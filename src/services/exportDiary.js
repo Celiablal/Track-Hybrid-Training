@@ -6,7 +6,10 @@ export default function exportDiary(name, workouts, logs) {
   [...workouts].sort((a, b) => a.dateStr.localeCompare(b.dateStr)).forEach(w => {
     const l = logs[w.id];
     if (!l) return;
-    if (w.type === 'strength') {
+    if (w.classSession) {
+      rows.push(['Clase', w.dateStr, 'Clase de halterofilia', '', '', '', l.borg || '', l.painDuring ?? '', '', '', '', '', '', '', '',
+        [`Valoración ${l.classRating || '-'}/5`, l.classWork, l.comments].filter(Boolean).join(' · ')]);
+    } else if (w.type === 'strength') {
       (l.exercises || []).forEach(x => rows.push(['Fuerza', w.dateStr, x.name, x.weight, x.sets, x.reps,
         x.rir === '' ? (l.borg || '') : 10 - Number(x.rir), l.painDuring || '', '', '', '', '', '', '', '', l.comments || '']));
     } else {

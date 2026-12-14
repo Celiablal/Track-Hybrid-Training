@@ -43,7 +43,7 @@ const exportWeeklyCSV = async (athlete, workouts, weekDays) => {
           w.type === 'strength' ? 'Fuerza' : 'Carrera',
           l.startTime || '', l.endTime || '', l.duration || '',
           l.borg || '', l.cmj != null ? l.cmj : '',
-          (l.comments || '').replace(/"/g, '""'),
+          [l.classRating ? `Clase ${l.classRating}/5` : '', l.classWork, l.comments].filter(Boolean).join(' · ').replace(/"/g, '""'),
           l.wellness?.sleep || '', l.wellness?.energy || '', l.wellness?.mood || '',
           ...painZoneKeys.map(k => l.bodyPain?.[k] || 0),
         ]);

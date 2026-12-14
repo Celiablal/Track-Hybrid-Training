@@ -42,7 +42,7 @@ export default function AthleteFeedback({ workout, onBack }) {
       workout.type === 'strength' ? 'Fuerza' : 'Carrera',
       l.startDate || '', l.startTime || '', l.endDate || '', l.endTime || '',
       l.duration || '', l.borg || '', l.cmj != null ? l.cmj : '',
-      (l.comments || '').replace(/"/g, '""'),
+      [l.classRating ? `Clase ${l.classRating}/5` : '', l.classWork, l.comments].filter(Boolean).join(' · ').replace(/"/g, '""'),
       l.wellness?.sleep || '', l.wellness?.energy || '', l.wellness?.mood || '',
       ...painZoneKeys.map(k => l.bodyPain?.[k] || 0),
       l.loggedAt ? new Date(l.loggedAt).toLocaleString('es-ES') : ''
@@ -161,6 +161,13 @@ export default function AthleteFeedback({ workout, onBack }) {
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Clase de halterofilia */}
+            {log.classRating && (
+              <div className="card-surface mb-sm">
+                <span className="text-muted fs-sm">🏋️ La clase: {log.classRating}/5{log.classWork ? ` · ${log.classWork}` : ''}</span>
               </div>
             )}
 

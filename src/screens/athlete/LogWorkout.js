@@ -20,6 +20,9 @@ export default function LogWorkout({ workout, onBack }) {
   const [cmj, setCmj] = useState('');
   const [comments, setComments] = useState('');
   const isRun = workout.type === 'running';
+  const isClass = !!workout.classSession;
+  const [classRating, setClassRating] = useState(null);
+  const [classWork, setClassWork] = useState('');
   const [done, setDone] = useState(() => (workout.exercises || []).map(ex => ({ name: ex.name, weight: '', sets: '', reps: '', rir: '' })));
   const [run, setRun] = useState({ minutes: '', km: '', hrAvg: '', hrPeak: '', hrTest: '', painAfter: '', sharp: '' });
   const [painDuring, setPainDuring] = useState('');
@@ -39,6 +42,8 @@ export default function LogWorkout({ workout, onBack }) {
         setCmj(existing.cmj ? String(existing.cmj) : '');
         setComments(existing.comments || '');
         setPainDuring(existing.painDuring ?? '');
+        setClassRating(existing.classRating || null);
+        setClassWork(existing.classWork || '');
         if (existing.exercises) {
           setDone(rows => rows.map(r => (existing.exercises.find(x => x.name === r.name) || r)));
         }
@@ -68,7 +73,10 @@ export default function LogWorkout({ workout, onBack }) {
   const handleStep1 = (e) => {
     e.preventDefault();
     if (!borg) { alert('Selecciona tu nivel de esfuerzo (RPE)'); return; }
-    const extra = isRun
+    if (isClass && !classRating) { alert('Indica qué tal ha ido la clase'); return; }
+    const extra = isClass
+      ? { painDuring, classRating, classWork }
+      : isRun
       ? { ...run, painDuring }
       : { painDuring, exercises: done.map((d, index) => ({ ...d, index })).filter(d => d.weight !== '' || d.reps !== '') };
     setSessionData({ startDate, startTime, endDate, endTime, borg, cmj: cmj ? parseFloat(cmj) : null, comments, duration: calcDuration(), ...extra });
@@ -129,8 +137,26 @@ export default function LogWorkout({ workout, onBack }) {
       )}
 
       <form onSubmit={handleStep1}>
+        {isClass && (
+          <>
+            <div className="card mb-md">
+              <div className="label mb-sm">¿QUÉ TAL HA IDO LA CLASE? (1 = muy mal, 5 = muy bien)</div>
+              <div className="row gap-md">
+                {[1, 2, 3, 4, 5].map(n => (
+                  <button key={n} type="button" className="borg-btn" style={classRating === n ? { background: '#00E676', color: '#000' } : {}}
+                    onClick={() => setClassRating(n)}>{n}</button>
+                ))}
+              </div>
+            </div>
+            <div className="card mb-md">
+              <div className="label mb-sm">¿QUÉ HABÉIS HECHO? (OPCIONAL)</div>
+              <textarea value={classWork} onChange={e => setClassWork(e.target.value)} placeholder="Ejercicios, pesos, correcciones del entrenador…" rows={3} />
+            </div>
+          </>
+        )}
+
         {/* INICIO */}
-        <div className="card mb-md">
+        {!isClass && <div className="card mb-md">
           <div className="row-between mb-md">
             <div className="row gap-sm"><span className="text-green">▶</span><span className="label" style={{ margin: 0 }}>INICIO</span></div>
             <button type="button" className="btn-ghost btn-sm" onClick={() => setNowTime('start')}>Ahora</button>
@@ -139,10 +165,10 @@ export default function LogWorkout({ workout, onBack }) {
             <div className="flex-1"><div className="label">Fecha</div><input value={startDate} onChange={e => setStartDate(e.target.value)} placeholder="DD/MM/AAAA" /></div>
             <div className="flex-1"><div className="label">Hora</div><input value={startTime} onChange={e => setStartTime(e.target.value)} placeholder="HH:MM" /></div>
           </div>
-        </div>
+        </div>}
 
         {/* FIN */}
-        <div className="card mb-md">
+        {!isClass && <div className="card mb-md">
           <div className="row-between mb-md">
             <div className="row gap-sm"><span className="text-error">■</span><span className="label" style={{ margin: 0 }}>FIN</span></div>
             <button type="button" className="btn-ghost btn-sm" onClick={() => setNowTime('end')}>Ahora</button>
@@ -151,9 +177,9 @@ export default function LogWorkout({ workout, onBack }) {
             <div className="flex-1"><div className="label">Fecha</div><input value={endDate} onChange={e => setEndDate(e.target.value)} placeholder="DD/MM/AAAA" /></div>
             <div className="flex-1"><div className="label">Hora</div><input value={endTime} onChange={e => setEndTime(e.target.value)} placeholder="HH:MM" /></div>
           </div>
-        </div>
+        </div>}
 
-        {!isRun && (
+        {!isRun && !isClass && (
           <div className="card mb-md">
             <div className="label mb-sm">LO QUE HAS HECHO</div>
             <p className="text-muted fs-sm mb-md">RIR = repeticiones que te quedaban. En las mancuernas, el peso de una.</p>
@@ -226,7 +252,7 @@ export default function LogWorkout({ workout, onBack }) {
         </div>
 
         {/* CMJ */}
-        <div className="card mb-md">
+        {!isClass && <div className="card mb-md">
           <div className="label mb-sm">ALTURA DE SALTO CMJ (OPCIONAL)</div>
           <div className="row gap-md">
             <input type="number" value={cmj} onChange={e => setCmj(e.target.value)} placeholder="—"
@@ -235,7 +261,7 @@ export default function LogWorkout({ workout, onBack }) {
               <span style={{ color: '#FFD600', fontSize: 20, fontWeight: 800 }}>cm</span>
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* COMENTARIOS */}
         <div className="card mb-lg">

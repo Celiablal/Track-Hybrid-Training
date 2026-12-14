@@ -12,7 +12,7 @@ export default function WorkoutDetail({ workout, onBack, onLog }) {
       </div>
       <div className="fw-900 fs-xl mb-lg">{workout.title}</div>
 
-      {workout.type === 'strength' && (
+      {workout.type === 'strength' && !workout.classSession && (
         <>
           <div className="tag text-muted mb-md" style={{ fontSize: 11, letterSpacing: 1.5 }}>EJERCICIOS</div>
           {workout.exercises?.map((ex, i) => (
@@ -83,7 +83,7 @@ export default function WorkoutDetail({ workout, onBack, onLog }) {
         </>
       )}
 
-      <button className="btn-primary mt-lg" onClick={onLog}>✓ Registrar esta sesión</button>
+      <button className="btn-primary mt-lg" onClick={onLog}>{workout.classSession ? '✓ Rellenar cuestionario' : '✓ Registrar esta sesión'}</button>
     </div>
   );
 }

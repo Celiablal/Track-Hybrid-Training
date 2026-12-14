@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { getAthleteWorkoutsForCoach, deleteWorkout, saveTemplate, getMonday, getWeekDays, formatWeekRange, getLogs, importPlan } from '../../services/workoutService';
+import { getAthleteWorkoutsForCoach, deleteWorkout, saveTemplate, getMonday, getWeekDays, formatWeekRange, getLogs, importPlan, localDate } from '../../services/workoutService';
 import { FULL_PLAN } from '../../services/training';
 import useAdjusted from '../../services/useAdjusted';
 
@@ -65,7 +65,7 @@ export default function CoachHome({ onCreateWorkout, onViewFeedback }) {
   const { userProfile } = useAuth();
   const [workouts, setWorkouts] = useState([]);
   const [monday, setMonday] = useState(getMonday(new Date()));
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(localDate());
   const [selectedAthlete, setSelectedAthlete] = useState(null);
 
   const athletes = userProfile?.athletes || [];
@@ -169,7 +169,7 @@ export default function CoachHome({ onCreateWorkout, onViewFeedback }) {
             {weekDays.map(d => {
               const hasWorkout = workouts.some(w => w.dateStr === d.dateStr);
               const isSelected = selectedDate === d.dateStr;
-              const isToday = d.dateStr === new Date().toISOString().split('T')[0];
+              const isToday = d.dateStr === localDate();
               return (
                 <div key={d.dateStr}
                   onClick={() => setSelectedDate(d.dateStr)}
@@ -221,7 +221,7 @@ export default function CoachHome({ onCreateWorkout, onViewFeedback }) {
                         {ex.sets}×{ex.reps || (ex.execTime ? `${ex.execTime}s` : '—')}
                         {ex.weight ? ` · ${ex.weight}kg` : ''}
                         {ex.rir !== '' && ex.rir !== undefined ? ` · RIR ${ex.rir}` : ''}
-                        {ex.restTime ? ` · 🕐${ex.restTime}s` : ''}
+                        {ex.restTime ? ` · 🕐${String(Math.round(ex.restTime / 6) / 10).replace('.', ',')} min` : ''}
                       </span>
                     </div>
                   ))}

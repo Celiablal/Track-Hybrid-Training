@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { saveWorkout, updateWorkout, getWeekDays, getMonday } from '../../services/workoutService';
+import { saveWorkout, updateWorkout, getWeekDays, getMonday, localDate } from '../../services/workoutService';
 import TemplateModal from '../../components/TemplateModal';
 
 const emptyEx = () => ({ name: '', sets: '', reps: '', execTime: '', weight: '', rir: '', restTime: '', notes: '', videoUrl: '' });
@@ -8,7 +8,7 @@ const emptySerie = () => ({ distance: '', duration: '', speed: '' });
 
 export default function CreateWorkout({ initDate, athlete, editWorkout, onBack }) {
   const { userProfile } = useAuth();
-  const [dateStr, setDateStr] = useState(initDate || new Date().toISOString().split('T')[0]);
+  const [dateStr, setDateStr] = useState(initDate || localDate());
   const [type, setType] = useState(editWorkout?.type || null);
   const [title, setTitle] = useState(editWorkout?.title || '');
   const [notes, setNotes] = useState(editWorkout?.notes || '');

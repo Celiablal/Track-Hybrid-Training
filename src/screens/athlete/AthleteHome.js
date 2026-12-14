@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { getMyWorkouts, getMonday, getWeekDays, formatWeekRange } from '../../services/workoutService';
+import { getMyWorkouts, getMonday, getWeekDays, formatWeekRange, localDate } from '../../services/workoutService';
 import useAdjusted from '../../services/useAdjusted';
 import exportDiary from '../../services/exportDiary';
 
@@ -8,10 +8,10 @@ export default function AthleteHome({ onViewWorkout, onLogWorkout }) {
   const { userProfile } = useAuth();
   const [workouts, setWorkouts] = useState([]);
   const [monday, setMonday] = useState(getMonday(new Date()));
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(localDate());
 
   const weekDays = getWeekDays(monday);
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = localDate();
 
   useEffect(() => {
     if (!userProfile?.uid) return;
@@ -45,7 +45,7 @@ export default function AthleteHome({ onViewWorkout, onLogWorkout }) {
         <button onClick={prevWeek} style={{ background: 'none', border: 'none', color: '#00E676', fontSize: 20, cursor: 'pointer', padding: '0 8px' }}>‹</button>
         <div className="center" style={{ cursor: 'pointer' }} onClick={goToday}>
           <div className="fw-700 fs-sm">{formatWeekRange(monday)}</div>
-          {monday.toISOString().split('T')[0] !== getMonday(new Date()).toISOString().split('T')[0] && (
+          {localDate(monday) !== localDate(getMonday(new Date())) && (
             <div style={{ fontSize: 11, color: '#00E676', marginTop: 2 }}>Toca para ir a hoy</div>
           )}
         </div>

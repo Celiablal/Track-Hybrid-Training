@@ -1,6 +1,11 @@
 import { collection, doc, setDoc, getDoc, getDocs, query, where, onSnapshot, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 
+// Fecha local en formato AAAA-MM-DD. toISOString() da la fecha UTC y en horario de
+// verano devuelve el día anterior.
+export const localDate = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 // Obtiene el lunes de una semana dado cualquier día de esa semana
 export const getMonday = (date) => {
   const d = new Date(date);
@@ -21,7 +26,7 @@ export const getWeekDays = (monday) => {
     d.setDate(monday.getDate() + i);
     days.push({
       date: d,
-      dateStr: d.toISOString().split('T')[0],
+      dateStr: localDate(d),
       short: names[i],
       full: fullNames[i],
       display: `${names[i]} ${d.getDate()} ${d.toLocaleString('es-ES', { month: 'short' })}`,

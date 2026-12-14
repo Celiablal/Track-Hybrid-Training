@@ -26,7 +26,7 @@ export default function WorkoutDetail({ workout, onBack, onLog }) {
                   ex.execTime ? ['T.Ejec', `${ex.execTime}s`, '#69F0AE'] : null,
                   ['Peso', ex.weight ? `${ex.weight}kg` : '—', '#FFD600'],
                   ['RIR', ex.rir !== '' && ex.rir !== undefined ? ex.rir : '—', '#FFD600'],
-                  ex.restTime ? ['Descanso', `${ex.restTime}s`, '#AAAAAA'] : null,
+                  ex.restTime ? ['Descanso', `${String(Math.round(ex.restTime / 6) / 10).replace('.', ',')} min`, '#AAAAAA'] : null,
                 ].filter(Boolean).map(([lbl, val, col]) => (
                   <div key={lbl} className="metric-box">
                     <div className="metric-val" style={{ color: col }}>{val}</div>

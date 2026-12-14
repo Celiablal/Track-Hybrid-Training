@@ -1,5 +1,5 @@
 import { PLAN_2027 } from './plan2027';
-import { adjustWorkouts, estimate1RM, levelAfter, paceAndPulse, weightFor } from './training';
+import { FULL_PLAN, adjustWorkouts, estimate1RM, levelAfter, paceAndPulse, weightFor } from './training';
 
 const imported = () => PLAN_2027.map(w => ({ ...w, id: `plan2027_a_${w.dateStr}_${w.type}` }));
 const ex = (list, date, name) => list.find(w => w.dateStr === date && w.type === 'strength').exercises.find(x => x.name === name);
@@ -69,4 +69,35 @@ test('pulso y ritmo', () => {
   expect(paceAndPulse([], '2027-01-23')).toContain('125-150 ppm (para empezar, 6:15-7:00/km)');
   const runs = [{ date: '2027-01-23', log: { borg: 3, km: '5', minutes: '32', hrAvg: '140' } }];
   expect(paceAndPulse(runs, '2027-01-30')).toContain('tu ritmo en zona: 6:24/km');
+});
+
+const full = () => FULL_PLAN.map(w => ({ ...w, id: `plan2027_a_${w.dateStr}_${w.type}` }));
+
+test('el plan llega hasta enero de 2028 sin gimnasio propio en martes ni jueves', () => {
+  expect(FULL_PLAN).toHaveLength(30 + 46 * 3);
+  expect(new Set(FULL_PLAN.map(w => `${w.dateStr}_${w.type}`)).size).toBe(FULL_PLAN.length);
+  expect(FULL_PLAN[FULL_PLAN.length - 1].dateStr).toBe('2028-01-15');
+  const days = FULL_PLAN.filter(w => w.dateStr >= '2027-03-01' && w.type === 'strength')
+    .map(w => new Date(w.dateStr + 'T00:00:00Z').getUTCDay());
+  expect(new Set(days)).toEqual(new Set([1, 5]));
+});
+
+test('pesos y reservas desde marzo como en la hoja', () => {
+  const out = adjustWorkouts(full(), {}, '2026-12-14');
+  expect(ex(out, '2027-03-01', 'Sentadilla trasera').weight).toBe('70');
+  expect(ex(out, '2027-03-01', 'Sentadilla trasera').rir).toBe('3');
+  expect(ex(out, '2027-03-01', 'Press banca').weight).toBe('47.5');
+  expect(ex(out, '2027-03-01', 'Peso muerto rumano').rir).toBe('3');
+  expect(ex(out, '2027-03-05', 'Press militar').weight).toBe('');
+  expect(ex(out, '2027-03-05', 'Press militar').notes).toContain('Falta marca');
+});
+
+test('carrera y carreras desde marzo', () => {
+  const out = adjustWorkouts(full(), {}, '2026-12-14');
+  const run = (d) => out.find(w => w.dateStr === d && w.type === 'running');
+  expect(run('2027-04-03').notes).toContain('MADRID 5K');
+  expect(run('2027-11-13').notes).toContain('Ponle Freno');
+  const ok = { painDuring: '0', painAfter: '0', borg: 6 };
+  expect(levelAfter([{ date: '2027-03-06', log: ok }, { date: '2027-03-13', log: ok }])).toBe(8);
+  expect(levelAfter([{ date: '2027-07-03', log: ok }, { date: '2027-07-10', log: ok }])).toBe(9);
 });

@@ -1,9 +1,12 @@
 // Cálculos del plan 2027 (las mismas reglas que la hoja de Celia)
 import { PLAN_2027 } from './plan2027';
+import { PLAN_REST, REST_ADJ } from './planRest2027';
+
+export const FULL_PLAN = [...PLAN_2027, ...PLAN_REST];
 
 export const HR_MAX = 192;
 const START = '2027-01-18';
-const WEEK_ADJ = [0, 0.025, 0.05, 0.05, -0.075, -0.05]; // ajuste de % por semana
+const WEEK_ADJ = [0, 0.025, 0.05, 0.05, -0.075, -0.05, ...REST_ADJ]; // ajuste de % por semana
 
 // Marcas de partida (1RM, kg) tal como estaban en la hoja el 14/12/2026
 export const INITIAL_MARKS = { ARR: 42.7, CAR: 58.7, ENV: 48, SEN: 101.3, PMU: 120, RUM: 111, BUL: 45, BAN: 64.2, INC: 24 };
@@ -19,6 +22,10 @@ export const LIFTS = {
   'Remo con barra': { code: 'REM', step: 2.5, pct: null },
   'Press militar': { code: 'MIL', step: 2.5, pct: null },
   'Remo con mancuerna': { code: 'REMM', step: 2, pct: null },
+  'Sentadilla trasera + salto': { code: 'SEN', step: 2.5, pct: null },
+  'Press banca + lanzamiento de pecho': { code: 'BAN', step: 2.5, pct: null },
+  'Prensa de pierna': { code: 'PRE', step: 5, pct: null },
+  'Press inclinado con mancuernas': { code: 'INC', step: 2, pct: null },
 };
 
 const DAY = 86400000;
@@ -46,8 +53,9 @@ export const markFor = (code, entries, sessionDate, today = todayStr()) => {
   return best > 0 ? best : null;
 };
 
-export const weightFor = (name, reps, rir, sessionDate, entries, today) => {
-  const lift = LIFTS[name];
+// `load` es la marca y el % que la hoja fija para ese ejercicio en ese bloque
+export const weightFor = (name, reps, rir, sessionDate, entries, today, load) => {
+  const lift = load || LIFTS[name];
   const week = Math.floor((toMs(sessionDate) - toMs(START)) / (7 * DAY));
   if (!lift || WEEK_ADJ[week] === undefined) return null;
   const mark = markFor(lift.code, entries, sessionDate, today);
@@ -79,26 +87,43 @@ export const LEVELS = [
   `Calentar 5 min andando · 35 min suaves (${PACE}) · 6 rectas de 20 s con 60 s de descanso · 5 min andando`,
   `Calentar 5 min andando · 40 min suaves (${PACE}) · 6 rectas de 20 s con 60 s de descanso · 5 min andando`,
   `Calentar 5 min andando · 45 min suaves (${PACE}) · 4 rectas de 20 s con 60 s de descanso · 5 min andando`,
+  '10 min suaves · 6 veces (1 min a umbral 5:20-5:40 + 1 min trote suave) · 10 min suaves',
+  '10 min suaves · 4 veces (2 min a umbral 5:20-5:40 + 1 min trote suave) · 10 min suaves',
+  '10 min suaves · 3 veces (3 min a umbral 5:20-5:40 + 1 min trote suave) · 10 min suaves',
+  '10 min suaves · 4 veces (3 min a umbral 5:20-5:40 + 1 min trote suave) · 10 min suaves',
+  '10 min suaves · 3 veces (5 min a umbral 5:20-5:40 + 1 min trote suave) · 10 min suaves',
+  '10 min suaves · 2 veces (8 min a umbral 5:20-5:40 + 2 min trote suave) · 10 min suaves',
+  '10 min suaves · 3 veces (1 km a umbral 5:20-5:40 + 1 min trote suave) · 10 min suaves',
+  '10 min suaves · 4 veces (1 km a 5:00/km + 2 min trote suave) · 10 min suaves',
+  '10 min suaves · 3 km seguidos a 5:00/km · 10 min suaves',
+  'OBJETIVO: 10 min suaves · 5K a 5:00/km (25:00)',
 ];
 
 const filled = (v) => !Number.isNaN(num(v));
 
-// runs: [{ date, log }] de los sábados anteriores, en orden. Devuelve el nivel.
+// Desde la semana 25 (sábado 10/07) entran los tramos a umbral: hasta el nivel 23 y RPE 7
+const PHASE2 = '2027-07-10';
+
+// runs: [{ date, log }] de los sábados anteriores, en orden. Devuelve el nivel
+// que toca el sábado siguiente al último.
 export const levelAfter = (runs) => {
   let level = 8;
   const hist = [];
-  for (const { log } of runs) {
+  for (const { date, log } of runs) {
+    const second = date && toMs(date) + 7 * DAY >= toMs(PHASE2);
+    const top = second ? 23 : 13;
+    const maxRpe = second ? 7 : 4;
     const cur = { level, log };
     const prev = hist[hist.length - 1];
     let next = level;
     if (log?.sharp === 'Sí') next = 0;
     else if (log) {
       const worst = Math.max(num(log.painDuring) || 0, num(log.painAfter) || 0);
-      const clean = filled(log.painDuring) && filled(log.painAfter) && worst === 0 && !(num(log.borg) > 4);
+      const clean = filled(log.painDuring) && filled(log.painAfter) && worst === 0 && !(num(log.borg) > maxRpe);
       if (worst >= 3) next = Math.max(0, level - 2);
       else if (clean && prev && prev.level === level && prev.log && prev.log.sharp !== 'Sí'
-        && !(num(prev.log.borg) > 4) && num(prev.log.painDuring) === 0 && num(prev.log.painAfter) === 0) {
-        next = Math.min(13, level + 1);
+        && !(num(prev.log.borg) > maxRpe) && num(prev.log.painDuring) === 0 && num(prev.log.painAfter) === 0) {
+        next = Math.min(top, level + 1);
       }
     }
     hist.push(cur);
@@ -134,7 +159,7 @@ export const paceAndPulse = (runs, date, hm = HR_MAX) => {
 };
 
 // ── SESIONES AL DÍA ──────────────────────────────────────────────────────────
-const original = (w) => PLAN_2027.find(p => p.dateStr === w.dateStr && p.type === w.type);
+const original = (w) => FULL_PLAN.find(p => p.dateStr === w.dateStr && p.type === w.type);
 
 // Correcciones sobre lo ya importado: la reserva de estos básicos es 4 (no 3)
 // y los sprints en bici van al final de la sesión.
@@ -150,6 +175,7 @@ const RESCHEDULED = {
   5: { from: 3, label: 'Test', extra: ' En los básicos sube hasta un 3RM con 1 repetición en reserva y apúntalo.' },
 };
 const weekOf = (date) => Math.floor((toMs(date) - toMs(START)) / (7 * DAY));
+const isFirstImport = (date) => weekOf(date) < 6;
 const reschedule = (w, base) => {
   const week = weekOf(w.dateStr);
   const plan = RESCHEDULED[week];
@@ -183,16 +209,20 @@ export const adjustWorkouts = (workouts, logs, today) => {
       return { ...planned, exercises: bikeLast(planned.exercises.map((raw, i) => {
         const o = base.exercises[i];
         if (!o || o.name !== raw.name) return raw;
-        const ex = fixRir(raw, o);
+        const ex = isFirstImport(w.dateStr) ? fixRir(raw, o) : raw;
         if (o.weight !== ex.weight) return ex;
-        const kg = weightFor(ex.name, ex.reps, ex.rir, w.dateStr, entries, today);
+        const kg = weightFor(ex.name, ex.reps, ex.rir, w.dateStr, entries, today, o.load);
         if (kg === null) return ex;
         return { ...ex, weight: String(kg), notes: ex.notes.replace(/(\. )?Falta marca:.*$/, '') };
       })) };
     }
     if (JSON.stringify(w.series) !== JSON.stringify(base.series) || w.notes !== base.notes) return w;
     const level = levelAfter(runs.filter(r => r.date < w.dateStr));
+    const session = base.race && level >= 9 ? base.race : [LEVELS[level], base.race].filter(Boolean).join(' · ');
+    const threshold = level >= 14
+      ? ` · Umbral: ritmo 5:20-5:40/km (pulso orientativo ${Math.round(HR_MAX * 0.88)}-${Math.round(HR_MAX * 0.9)} ppm en tramos de 3 min o más)`
+      : '';
     return { ...w, series: [], title: `Carrera · nivel ${level}`,
-      notes: `${LEVELS[level]}. ${paceAndPulse(runs, w.dateStr)}. Para si el dolor es punzante y apunta también el dolor del día siguiente.` };
+      notes: `${session}. ${paceAndPulse(runs, w.dateStr)}${threshold}. Para si el dolor es punzante y apunta también el dolor del día siguiente.` };
   });
 };

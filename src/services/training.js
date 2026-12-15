@@ -1,8 +1,9 @@
 // Cálculos del plan 2027 (las mismas reglas que la hoja de Celia)
 import { PLAN_2027 } from './plan2027';
 import { PLAN_REST, REST_ADJ } from './planRest2027';
+import { PLAN_BRIDGE } from './planBridge';
 
-export const FULL_PLAN = [...PLAN_2027, ...PLAN_REST];
+export const FULL_PLAN = [...PLAN_BRIDGE, ...PLAN_2027, ...PLAN_REST];
 
 export const HR_MAX = 192;
 const START = '2027-01-18';
@@ -219,7 +220,7 @@ const reschedule = (w, base) => {
 // Recalcula las sesiones importadas. Lo que el entrenador haya cambiado a mano se respeta.
 export const adjustWorkouts = (workouts, logs, today) => {
   const entries = strengthEntries(workouts, logs);
-  const runs = workouts.filter(w => w.type === 'running' && w.id.startsWith('plan2027_'))
+  const runs = workouts.filter(w => w.type === 'running' && w.id.startsWith('plan2027_') && w.dateStr >= START)
     .sort((a, b) => a.dateStr.localeCompare(b.dateStr))
     .map(w => ({ date: w.dateStr, log: logs[w.id] || null }));
   return workouts.map(w => {
@@ -237,6 +238,7 @@ export const adjustWorkouts = (workouts, logs, today) => {
         return { ...ex, weight: String(kg), notes: ex.notes.replace(/(\. )?Falta marca:.*$/, '') };
       })) };
     }
+    if (w.dateStr < START) return w; // puente de diciembre: sesión fija
     if (JSON.stringify(w.series) !== JSON.stringify(base.series) || w.notes !== base.notes) return w;
     const level = levelAfter(runs.filter(r => r.date < w.dateStr));
     const session = base.race && level >= 9 ? base.race : [LEVELS[level], base.race].filter(Boolean).join(' · ');

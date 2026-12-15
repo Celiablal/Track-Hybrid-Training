@@ -95,7 +95,7 @@ export default function CoachHome({ onCreateWorkout, onViewFeedback }) {
   };
 
   const handleImport = async () => {
-    if (!window.confirm(`¿Importar el plan 18 ene 2027 - 16 ene 2028 (${FULL_PLAN.length} sesiones; las que ya estén no se tocan) a ${selectedAthlete.name}?`)) return;
+    if (!window.confirm(`¿Importar el plan 19 dic 2026 - 16 ene 2028 (${FULL_PLAN.length} sesiones; las que ya estén no se tocan) a ${selectedAthlete.name}?`)) return;
     try {
       const n = await importPlan(userProfile.uid, selectedAthlete, FULL_PLAN, workouts);
       alert(n ? `✅ ${n} sesiones importadas` : 'El plan ya estaba importado');

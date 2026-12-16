@@ -6,7 +6,15 @@ export default function LoginScreen({ onGoRegister }) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const { login } = useAuth();
+  const [info, setInfo] = useState('');
+  const { login, resetPassword } = useAuth();
+
+  const forgot = async () => {
+    setError(''); setInfo('');
+    if (!email.trim()) { setError('Escribe primero tu email'); return; }
+    try { await resetPassword(email.trim()); setInfo('Te hemos enviado un email para crear una contraseña nueva. Mira también en spam.'); }
+    catch { setError('No se ha podido enviar el email. Revisa que esté bien escrito.'); }
+  };
 
   const handle = async (e) => {
     e.preventDefault();
@@ -35,10 +43,17 @@ export default function LoginScreen({ onGoRegister }) {
           <input type="password" placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)} required />
         </div>
         {error && <p className="text-error fs-sm">{error}</p>}
+        {info && <p className="fs-sm" style={{ color: '#00E676' }}>{info}</p>}
         <button type="submit" className="btn-primary mt-sm" disabled={loading}>
           {loading ? 'Entrando...' : 'Iniciar sesión'}
         </button>
       </form>
+
+      <div className="center mt-md">
+        <button onClick={forgot} style={{ background: 'none', border: 'none', color: '#00E676', fontSize: 14, cursor: 'pointer', width: 'auto', padding: 0 }}>
+          ¿Has olvidado la contraseña?
+        </button>
+      </div>
 
       <div className="center mt-lg">
         <span className="text-muted">¿Sin cuenta? </span>

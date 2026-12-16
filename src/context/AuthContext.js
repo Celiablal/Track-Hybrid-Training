@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged
+  signOut, onAuthStateChanged, sendPasswordResetEmail
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
@@ -80,10 +80,12 @@ export const AuthProvider = ({ children }) => {
     return profile;
   };
 
+  const resetPassword = (email) => sendPasswordResetEmail(auth, email);
+
   const logout = () => signOut(auth);
 
   return (
-    <AuthContext.Provider value={{ user, userProfile, loading, registerCoach, registerAthlete, login, logout }}>
+    <AuthContext.Provider value={{ user, userProfile, loading, registerCoach, registerAthlete, login, logout, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );

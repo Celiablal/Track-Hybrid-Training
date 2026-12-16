@@ -138,17 +138,17 @@ const progress = (runs, start, tops, rpes) => {
 // Rodaje suave del miércoles: niveles 0-23 (empieza en el 3 en enero)
 export const levelAfter = (runs, start = 8) => progress(runs, start, [13, 23], [4, 7]);
 
-// Series de 150 m del sábado: niveles 0-8 (más repeticiones y luego más ritmo)
+// Series de 150 m del sábado: niveles 0-4 (repeticiones y luego ritmo; del 4 en adelante se mantiene)
 export const SERIES_LEVELS = [
   '2 series de 6 × 150 m a 3:30-3:40/km',
-  '2 series de 7 × 150 m a 3:30-3:40/km',
   '2 series de 8 × 150 m a 3:30-3:40/km',
-  '2 series de 8 × 150 m a 3:25-3:30/km',
   '2 series de 8 × 150 m a 3:20-3:25/km',
-  '2 series de 8 × 150 m a 3:15-3:20/km',
   '2 series de 8 × 150 m a 3:10-3:15/km',
-  '2 series de 8 × 150 m a 3:05-3:10/km',
   '2 series de 8 × 150 m a 3:00-3:05/km',
+  '2 series de 8 × 150 m a 3:00-3:05/km (mantener)',
+  '2 series de 8 × 150 m a 3:00-3:05/km (mantener)',
+  '2 series de 8 × 150 m a 3:00-3:05/km (mantener)',
+  '2 series de 8 × 150 m a 3:00-3:05/km (mantener)',
 ];
 export const seriesAfter = (runs) => progress(runs, 0, [8, 8], [9, 9]);
 

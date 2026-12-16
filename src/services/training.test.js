@@ -140,7 +140,7 @@ test('sábado series y miércoles rodaje suben cada uno con sus registros', () =
   const out = adjustWorkouts(full(), logs, '2027-02-04');
   const run = (d) => out.find(w => w.dateStr === d && w.type === 'running');
   expect(run('2027-02-06').title).toBe('Series · nivel 1');
-  expect(run('2027-02-06').notes).toContain('2 series de 7 × 150 m');
+  expect(run('2027-02-06').notes).toContain('2 series de 8 × 150 m a 3:30-3:40');
   expect(run('2027-02-03').title).toBe('Carrera suave · nivel 4');
   expect(run('2027-04-03').notes).toContain('sin series');
   expect(seriesAfter([{ date: '2027-01-23', log: { painDuring: '3', painAfter: '0', borg: 8 } }])).toBe(0);

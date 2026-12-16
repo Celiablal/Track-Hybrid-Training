@@ -1,5 +1,5 @@
 import { PLAN_2027 } from './plan2027';
-import { FULL_PLAN, adjustWorkouts, estimate1RM, levelAfter, paceAndPulse, weightFor } from './training';
+import { FULL_PLAN, adjustWorkouts, estimate1RM, levelAfter, paceAndPulse, seriesAfter, weightFor } from './training';
 
 const imported = () => PLAN_2027.map(w => ({ ...w, id: `plan2027_a_${w.dateStr}_${w.type}` }));
 const ex = (list, date, name) => list.find(w => w.dateStr === date && w.type === 'strength').exercises.find(x => x.name === name);
@@ -74,7 +74,7 @@ test('pulso y ritmo', () => {
 const full = () => FULL_PLAN.map(w => ({ ...w, id: `plan2027_a_${w.dateStr}_${w.type}` }));
 
 test('el plan llega hasta enero de 2028 sin gimnasio propio en martes ni jueves', () => {
-  expect(FULL_PLAN).toHaveLength(5 + 30 + 46 * 5);
+  expect(FULL_PLAN).toHaveLength(5 + 24 + 46 * 4 + 104);
   const classes = FULL_PLAN.filter(w => w.classSession);
   expect(new Set(classes.map(w => new Date(w.dateStr + 'T00:00:00Z').getUTCDay()))).toEqual(new Set([2, 4]));
   expect(classes[0].dateStr).toBe('2027-03-02');
@@ -120,13 +120,37 @@ test('las semanas de carrera son de descarga, también en lo ya importado', () =
   expect(ex(out, '2027-03-29', 'Sentadilla trasera').sets).toBe('2');
 });
 
-test('el puente de diciembre no cambia el nivel del plan', () => {
+test('el puente de diciembre no cambia los niveles del plan', () => {
   const out = adjustWorkouts(full(), {}, '2026-12-15');
   const bridge = out.filter(w => w.type === 'running' && w.dateStr < '2027-01-18');
   expect(bridge).toHaveLength(5);
   expect(bridge[0].notes).toContain('4 × 150 m');
   const logs = {};
-  bridge.forEach(w => { logs[`plan2027_a_${w.dateStr}_running`] = { completed: true, painDuring: 0, painAfter: 0, rpe: 3 }; });
-  const first = adjustWorkouts(full(), logs, '2027-01-20').find(w => w.dateStr === '2027-01-23' && w.type === 'running');
-  expect(first.title).toBe('Carrera · nivel 8');
+  bridge.forEach(w => { logs[`plan2027_a_${w.dateStr}_running`] = { completed: true, painDuring: 0, painAfter: 0, borg: 3 }; });
+  const o = adjustWorkouts(full(), logs, '2027-01-20');
+  expect(o.find(w => w.dateStr === '2027-01-23' && w.type === 'running').title).toBe('Series · nivel 0');
+  expect(o.find(w => w.dateStr === '2027-01-20' && w.type === 'running').title).toBe('Carrera suave · nivel 3');
+});
+
+test('sábado series y miércoles rodaje suben cada uno con sus registros', () => {
+  const ok = { completed: true, painDuring: '0', painAfter: '0', borg: 3 };
+  const logs = {};
+  ['2027-01-23', '2027-01-30'].forEach(d => { logs[`plan2027_a_${d}_running`] = ok; });
+  ['2027-01-20', '2027-01-27'].forEach(d => { logs[`plan2027_a_${d}_running`] = ok; });
+  const out = adjustWorkouts(full(), logs, '2027-02-04');
+  const run = (d) => out.find(w => w.dateStr === d && w.type === 'running');
+  expect(run('2027-02-06').title).toBe('Series · nivel 1');
+  expect(run('2027-02-06').notes).toContain('2 series de 7 × 150 m');
+  expect(run('2027-02-03').title).toBe('Carrera suave · nivel 4');
+  expect(run('2027-04-03').notes).toContain('sin series');
+  expect(seriesAfter([{ date: '2027-01-23', log: { painDuring: '3', painAfter: '0', borg: 8 } }])).toBe(0);
+});
+
+test('lo ya importado de carrera (versión antigua) se recalcula, lo editado a mano no', () => {
+  const old = full().map(w => (w.dateStr === '2027-01-23' && w.type === 'running'
+    ? { ...w, title: 'Carrera suave 30 min', notes: 'Semana 1. Serie 1: 5 min andando. Para si el dolor es punzante.', series: [{ duration: '5' }] }
+    : w.dateStr === '2027-01-30' && w.type === 'running' ? { ...w, notes: 'Hoy descanso total' } : w));
+  const out = adjustWorkouts(old, {}, '2026-12-16');
+  expect(out.find(w => w.dateStr === '2027-01-23' && w.type === 'running').title).toBe('Series · nivel 0');
+  expect(out.find(w => w.dateStr === '2027-01-30' && w.type === 'running').notes).toBe('Hoy descanso total');
 });

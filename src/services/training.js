@@ -2,8 +2,10 @@
 import { PLAN_2027 } from './plan2027';
 import { PLAN_REST, REST_ADJ } from './planRest2027';
 import { PLAN_BRIDGE } from './planBridge';
+import { PLAN_RUN } from './planRun';
 
-export const FULL_PLAN = [...PLAN_BRIDGE, ...PLAN_2027, ...PLAN_REST];
+const notRun = (w) => w.type !== 'running';
+export const FULL_PLAN = [...PLAN_BRIDGE, ...PLAN_2027.filter(notRun), ...PLAN_REST.filter(notRun), ...PLAN_RUN];
 
 export const HR_MAX = 192;
 const START = '2027-01-18';
@@ -107,13 +109,13 @@ const PHASE2 = '2027-05-01';
 
 // runs: [{ date, log }] de los sábados anteriores, en orden. Devuelve el nivel
 // que toca el sábado siguiente al último.
-export const levelAfter = (runs) => {
-  let level = 8;
+const progress = (runs, start, tops, rpes) => {
+  let level = start;
   const hist = [];
   for (const { date, log } of runs) {
     const second = date && toMs(date) + 7 * DAY >= toMs(PHASE2);
-    const top = second ? 23 : 13;
-    const maxRpe = second ? 7 : 4;
+    const top = second ? tops[1] : tops[0];
+    const maxRpe = second ? rpes[1] : rpes[0];
     const cur = { level, log };
     const prev = hist[hist.length - 1];
     let next = level;
@@ -132,6 +134,23 @@ export const levelAfter = (runs) => {
   }
   return level;
 };
+
+// Rodaje suave del miércoles: niveles 0-23 (empieza en el 3 en enero)
+export const levelAfter = (runs, start = 8) => progress(runs, start, [13, 23], [4, 7]);
+
+// Series de 150 m del sábado: niveles 0-8 (más repeticiones y luego más ritmo)
+export const SERIES_LEVELS = [
+  '2 series de 6 × 150 m a 3:30-3:40/km',
+  '2 series de 7 × 150 m a 3:30-3:40/km',
+  '2 series de 8 × 150 m a 3:30-3:40/km',
+  '2 series de 8 × 150 m a 3:25-3:30/km',
+  '2 series de 8 × 150 m a 3:20-3:25/km',
+  '2 series de 8 × 150 m a 3:15-3:20/km',
+  '2 series de 8 × 150 m a 3:10-3:15/km',
+  '2 series de 8 × 150 m a 3:05-3:10/km',
+  '2 series de 8 × 150 m a 3:00-3:05/km',
+];
+export const seriesAfter = (runs) => progress(runs, 0, [8, 8], [9, 9]);
 
 export const paceAndPulse = (runs, date, hm = HR_MAX) => {
   const t = toMs(date);
@@ -220,9 +239,12 @@ const reschedule = (w, base) => {
 // Recalcula las sesiones importadas. Lo que el entrenador haya cambiado a mano se respeta.
 export const adjustWorkouts = (workouts, logs, today) => {
   const entries = strengthEntries(workouts, logs);
-  const runs = workouts.filter(w => w.type === 'running' && w.id.startsWith('plan2027_') && w.dateStr >= START)
+  const track = (day) => workouts.filter(w => w.type === 'running' && w.id.startsWith('plan2027_')
+    && w.dateStr >= START && new Date(toMs(w.dateStr)).getUTCDay() === day)
     .sort((a, b) => a.dateStr.localeCompare(b.dateStr))
     .map(w => ({ date: w.dateStr, log: logs[w.id] || null }));
+  const easyRuns = track(3);
+  const seriesRuns = track(6);
   return workouts.map(w => {
     const base = w.id.startsWith('plan2027_') && original(w);
     if (!base) return w;
@@ -239,13 +261,20 @@ export const adjustWorkouts = (workouts, logs, today) => {
       })) };
     }
     if (w.dateStr < START) return w; // puente de diciembre: sesión fija
-    if (JSON.stringify(w.series) !== JSON.stringify(base.series) || w.notes !== base.notes) return w;
-    const level = levelAfter(runs.filter(r => r.date < w.dateStr));
-    const session = base.race && level >= 9 ? base.race : [LEVELS[level], base.race].filter(Boolean).join(' · ');
+    if (!/^Semana \d+\./.test(w.notes)) return w; // lo escrito a mano se respeta
+    if (new Date(toMs(w.dateStr)).getUTCDay() === 6) {
+      const level = seriesAfter(seriesRuns.filter(r => r.date < w.dateStr));
+      const session = base.race
+        ? `${base.race}. Hoy, víspera: 15 min suaves y 4 progresivos de 60 m, sin series`
+        : `Antes: 10-15 min de trote suave y 4-6 progresivos de 60-80 m. ${SERIES_LEVELS[level]}, recuperación andando 2-3 min (5 min entre series). Después, unos minutos andando. Césped o tierra`;
+      return { ...w, series: [], title: `Series · nivel ${level}`,
+        notes: `${session}. Para si el dolor es punzante y apunta también el dolor del día siguiente.` };
+    }
+    const level = levelAfter(easyRuns.filter(r => r.date < w.dateStr), 3);
     const threshold = level >= 14
       ? ` · Umbral: ritmo 5:20-5:40/km (pulso orientativo ${Math.round(HR_MAX * 0.88)}-${Math.round(HR_MAX * 0.9)} ppm en tramos de 3 min o más)`
       : '';
-    return { ...w, series: [], title: `Carrera · nivel ${level}`,
-      notes: `${session}. ${paceAndPulse(runs, w.dateStr)}${threshold}. Para si el dolor es punzante y apunta también el dolor del día siguiente.` };
+    return { ...w, series: [], title: `Carrera suave · nivel ${level}`,
+      notes: `${LEVELS[level]}. ${paceAndPulse(easyRuns, w.dateStr)}${threshold}. Para si el dolor es punzante y apunta también el dolor del día siguiente.` };
   });
 };

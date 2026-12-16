@@ -118,7 +118,7 @@ export const REST_ADJ = WEEKS.map(w => w.type[1]);
 const STEPS = { BUL: 2, INC: 2, REMM: 2, PRE: 5 };
 const NO_MARK = ['PRE', 'MIL', 'REM', 'REMM', 'PPR'];
 const TITLES = { Lunes: 'saltos y fuerza', Viernes: 'fuerza complementaria y core' };
-const RACES = {
+export const RACES = {
   11: 'CARRERA dom 4/4 · MADRID 5K (prueba, suave)',
   43: 'CARRERA dom 14/11 · Ponle Freno 5K (fecha por confirmar)',
 };
